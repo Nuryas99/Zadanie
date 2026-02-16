@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Практические задания 13–16</title>
+<style>
+    body{
+        font-family: Arial, sans-serif;
+        background:#f4f6f9;
+        margin:0;
+        padding:40px;
+        display:flex;
+        justify-content:center;
+    }
+    .card{
+        background:white;
+        width:700px;
+        padding:25px;
+        border-radius:15px;
+        box-shadow:0 10px 25px rgba(0,0,0,0.1);
+    }
+    h2{
+        text-align:center;
+        color:#2c3e50;
+    }
+    input, select, button{
+        padding:8px;
+        margin:5px 0;
+        width:100%;
+        border-radius:8px;
+        border:1px solid #ccc;
+    }
+    button{
+        background:#2c3e50;
+        color:white;
+        cursor:pointer;
+    }
+    button:hover{
+        background:#34495e;
+    }
+    .result{
+        margin-top:15px;
+        padding:10px;
+        background:#ecf0f1;
+        border-radius:8px;
+    }
+</style>
+</head>
+<body>
+
+<div class="card">
+    <h2 id="title"></h2>
+    <div id="content"></div>
+    <button onclick="nextTask()">Следующая задача</button>
+</div>
+
+<script>
+let task = 0;
+
+function nextTask(){
+    task++;
+    if(task>4) task=1;
+
+    switch(task){
+        case 1: showCatalog(); break;
+        case 2: showSchedule(); break;
+        case 3: showRating(); break;
+        case 4: showHelpdesk(); break;
+    }
+}
+
+nextTask();
+
+
+// ===== 13 Каталог =====
+function showCatalog(){
+    document.getElementById("title").innerText="13. Каталог товаров";
+
+    let products = [
+        {name:"Ноутбук", price:300000},
+        {name:"Мышка", price:5000},
+        {name:"Кофта", price:15000}
+    ];
+
+    let html = `
+        <label>Выберите товар:</label>
+        <select id="product">
+            ${products.map(p=>`<option value="${p.price}">${p.name} - ${p.price} тг</option>`)}
+        </select>
+        <label>Количество:</label>
+        <input type="number" id="qty" value="1">
+        <button onclick="calcTotal()">Добавить</button>
+        <div class="result" id="result"></div>
+    `;
+
+    document.getElementById("content").innerHTML=html;
+}
+
+function calcTotal(){
+    let price = +document.getElementById("product").value;
+    let qty = +document.getElementById("qty").value;
+    let total = price * qty;
+
+    if(total>100000) total*=0.9;
+
+    document.getElementById("result").innerHTML=
+        "Итоговая сумма: "+ total.toFixed(2)+" тг";
+}
+
+
+// ===== 14 Расписание =====
+function showSchedule(){
+    document.getElementById("title").innerText="14. Расписание пары";
+
+    document.getElementById("content").innerHTML=`
+        <label>Время начала (08:30):</label>
+        <input type="time" id="start">
+        <label>Длительность (мин):</label>
+        <input type="number" id="duration">
+        <button onclick="calcTime()">Рассчитать</button>
+        <div class="result" id="timeResult"></div>
+    `;
+}
+
+function calcTime(){
+    let start = document.getElementById("start").value;
+    let duration = +document.getElementById("duration").value;
+
+    let [h,m]=start.split(":").map(Number);
+    let total = h*60 + m + duration + 10 + 20;
+
+    let endH = Math.floor(total/60);
+    let endM = total%60;
+
+    document.getElementById("timeResult").innerHTML=
+        "Время окончания: "+
+        (endH<10?"0":"")+endH+":"+(endM<10?"0":"")+endM;
+}
+
+
+// ===== 15 Рейтинг =====
+function showRating(){
+    document.getElementById("title").innerText="15. Рейтинг студентов";
+
+    let students = [
+        {name:"Алия", grades:[4,5,3,4,5]},
+        {name:"Иван", grades:[2,3,3,2,3]},
+        {name:"Марат", grades:[5,5,4,5,5]},
+        {name:"Саша", grades:[3,3,3,3,3]},
+        {name:"Дана", grades:[4,4,4,4,4]}
+    ];
+
+    students.forEach(s=>{
+        s.avg = (s.grades.reduce((a,b)=>a+b)/5).toFixed(2);
+    });
+
+    students.sort((a,b)=>b.avg-a.avg);
+
+    let html="<b>Топ-5:</b><br>";
+    students.forEach(s=>{
+        html+=`${s.name} — ${s.avg}<br>`;
+    });
+
+    html+="<br><b>На грани (<3.0):</b><br>";
+    students.filter(s=>s.avg<3)
+        .forEach(s=>html+=s.name+"<br>");
+
+    document.getElementById("content").innerHTML=
+        `<div class="result">${html}</div>`;
+}
+
+
+// ===== 16 HelpDesk =====
+function showHelpdesk(){
+    document.getElementById("title").innerText="16. HelpDesk";
+
+    let tickets = [
+        {topic:"Принтер", priority:"high", status:"new"},
+        {topic:"WiFi", priority:"medium", status:"inwork"},
+        {topic:"Компьютер", priority:"low", status:"done"}
+    ];
+
+    let order={high:1,medium:2,low:3};
+    tickets.sort((a,b)=>order[a.priority]-order[b.priority]);
+
+    let html="<b>Отсортированные заявки:</b><br>";
+    tickets.forEach(t=>{
+        html+=`${t.topic} — ${t.priority} — ${t.status}<br>`;
+    });
+
+    document.getElementById("content").innerHTML=
+        `<div class="result">${html}</div>`;
+}
+</script>
+
+</body>
+</html>

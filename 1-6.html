@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Задания 1-6</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f4f6f9;
+    margin: 20px;
+}
+section {
+    background: white;
+    padding: 15px;
+    margin-bottom: 20px;
+    border-radius: 10px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+}
+h2 {
+    margin-top: 0;
+}
+input, button, select {
+    padding: 6px;
+    margin: 5px 0;
+}
+table {
+    border-collapse: collapse;
+    margin-top: 10px;
+}
+td {
+    border: 1px solid #ccc;
+    padding: 5px 10px;
+    text-align: center;
+}
+.diagonal {
+    background: #ffd54f;
+}
+.strength {
+    font-weight: bold;
+}
+</style>
+</head>
+<body>
+
+<h1>Задания 1-6</h1>
+
+<!-- 1 -->
+<section>
+<h2>1. Подсчёт "умной" суммы</h2>
+<input type="text" id="smartInput" placeholder="10 20 abc 5 -3 2.5">
+<button onclick="smartSum()">Посчитать</button>
+<p id="smartResult"></p>
+</section>
+
+<!-- 2 -->
+<section>
+<h2>2. Палиндром</h2>
+<input type="text" id="palInput" placeholder="А роза упала на лапу Азора">
+<button onclick="checkPalindrome()">Проверить</button>
+<p id="palResult"></p>
+</section>
+
+<!-- 3 -->
+<section>
+<h2>3. Сжатие строк (RLE)</h2>
+<input type="text" id="rleInput" placeholder="aaabbbccc">
+<button onclick="encodeRLE()">Сжать</button>
+<button onclick="decodeRLE()">Расшифровать</button>
+<p id="rleResult"></p>
+</section>
+
+<!-- 4 -->
+<section>
+<h2>4. Таблица умножения</h2>
+<input type="number" id="tableSize" placeholder="Введите N">
+<button onclick="generateTable()">Создать</button>
+<div id="tableContainer"></div>
+</section>
+
+<!-- 5 -->
+<section>
+<h2>5. Генератор пароля</h2>
+Длина: <input type="number" id="passLength" min="8" max="24" value="12"><br>
+<label><input type="checkbox" id="digits" checked> Цифры</label>
+<label><input type="checkbox" id="symbols" checked> Символы</label>
+<label><input type="checkbox" id="uppercase" checked> Заглавные</label><br>
+<button onclick="generatePassword()">Сгенерировать</button>
+<p id="passwordResult"></p>
+<p class="strength" id="strengthResult"></p>
+</section>
+
+<!-- 6 -->
+<section>
+<h2>6. Сортировка без sort</h2>
+<button onclick="compareSort()">Сравнить на 1000 элементов</button>
+<p id="sortResult"></p>
+</section>
+
+<script>
+
+// 1. Умная сумма
+function smartSum() {
+    let input = document.getElementById("smartInput").value.split(" ");
+    let numbers = input.map(Number).filter(n => !isNaN(n));
+    let sum = numbers.reduce((a,b) => a+b, 0);
+    let avg = numbers.length ? sum / numbers.length : 0;
+    document.getElementById("smartResult").innerText =
+        `Сумма: ${sum}, Количество: ${numbers.length}, Среднее: ${avg}`;
+}
+
+// 2. Палиндром
+function checkPalindrome() {
+    let text = document.getElementById("palInput").value
+        .toLowerCase()
+        .replace(/\s+/g, "");
+    let reversed = text.split("").reverse().join("");
+    document.getElementById("palResult").innerText =
+        text === reversed ? "Это палиндром ✅" : "Это не палиндром ❌";
+}
+
+// 3. RLE
+function encodeRLE() {
+    let str = document.getElementById("rleInput").value;
+    let result = "";
+    let count = 1;
+
+    for (let i = 0; i < str.length; i++) {
+        if (str[i] === str[i+1]) {
+            count++;
+        } else {
+            result += str[i] + count;
+            count = 1;
+        }
+    }
+
+    document.getElementById("rleResult").innerText = result;
+}
+
+function decodeRLE() {
+    let str = document.getElementById("rleInput").value;
+    let result = "";
+    for (let i = 0; i < str.length; i += 2) {
+        result += str[i].repeat(parseInt(str[i+1]));
+    }
+    document.getElementById("rleResult").innerText = result;
+}
+
+// 4. Таблица
+function generateTable() {
+    let n = parseInt(document.getElementById("tableSize").value);
+    let container = document.getElementById("tableContainer");
+    container.innerHTML = "";
+    let table = document.createElement("table");
+
+    for (let i = 1; i <= n; i++) {
+        let row = document.createElement("tr");
+        for (let j = 1; j <= n; j++) {
+            let cell = document.createElement("td");
+            cell.innerText = i*j;
+            if (i === j) cell.classList.add("diagonal");
+            row.appendChild(cell);
+        }
+        table.appendChild(row);
+    }
+
+    container.appendChild(table);
+}
+
+// 5. Пароль
+function generatePassword() {
+    let length = parseInt(document.getElementById("passLength").value);
+    let chars = "abcdefghijklmnopqrstuvwxyz";
+    if (document.getElementById("uppercase").checked)
+        chars += "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    if (document.getElementById("digits").checked)
+        chars += "0123456789";
+    if (document.getElementById("symbols").checked)
+        chars += "!@#$%^&*()";
+
+    let password = "";
+    for (let i = 0; i < length; i++) {
+        password += chars[Math.floor(Math.random() * chars.length)];
+    }
+
+    document.getElementById("passwordResult").innerText = password;
+
+    let strength = "Слабый";
+    if (length > 10 && chars.length > 40) strength = "Средний";
+    if (length > 14 && chars.length > 60) strength = "Сильный";
+
+    document.getElementById("strengthResult").innerText = "Сила: " + strength;
+}
+
+// 6. Сортировка
+function bubbleSort(arr) {
+    for (let i = 0; i < arr.length; i++) {
+        for (let j = 0; j < arr.length - i - 1; j++) {
+            if (arr[j] > arr[j+1]) {
+                [arr[j], arr[j+1]] = [arr[j+1], arr[j]];
+            }
+        }
+    }
+    return arr;
+}
+
+function selectionSort(arr) {
+    for (let i = 0; i < arr.length; i++) {
+        let min = i;
+        for (let j = i+1; j < arr.length; j++) {
+            if (arr[j] < arr[min]) min = j;
+        }
+        [arr[i], arr[min]] = [arr[min], arr[i]];
+    }
+    return arr;
+}
+
+function compareSort() {
+    let arr = Array.from({length:1000}, () => Math.random());
+
+    let a1 = [...arr];
+    let start1 = Date.now();
+    bubbleSort(a1);
+    let time1 = Date.now() - start1;
+
+    let a2 = [...arr];
+    let start2 = Date.now();
+    selectionSort(a2);
+    let time2 = Date.now() - start2;
+
+    document.getElementById("sortResult").innerText =
+        `Bubble: ${time1} мс | Selection: ${time2} мс`;
+}
+
+</script>
+
+</body>
+</html>

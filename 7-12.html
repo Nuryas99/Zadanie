@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Практическая работа</title>
+<style>
+body { font-family: Arial; margin:20px; background:#f4f4f4 }
+section { background:white; padding:15px; margin-bottom:20px; border-radius:8px; box-shadow:0 0 5px #ccc }
+button { margin:5px }
+.highlight { background:yellow }
+.current { background:orange }
+table { border-collapse: collapse; width:100% }
+td, th { border:1px solid #ccc; padding:5px; text-align:center }
+tr.dragging { opacity:0.5 }
+.modal {
+  display:none; position:fixed; top:0; left:0;
+  width:100%; height:100%;
+  background:rgba(0,0,0,0.5);
+  justify-content:center; align-items:center;
+}
+.modal-content {
+  background:white; padding:20px; border-radius:8px;
+}
+.calculator button { width:40px; height:40px; margin:2px }
+#display { width:170px; height:40px; text-align:right; font-size:18px }
+</style>
+</head>
+<body>
+
+<!-- 7. Таймер -->
+<section>
+<h2>⏳ Таймер экзамена</h2>
+<input type="number" id="minutes" placeholder="Минуты">
+<button onclick="startTimer()">Старт</button>
+<button onclick="pauseTimer()">Пауза</button>
+<button onclick="resetTimer()">Сброс</button>
+<p id="timerDisplay">00:00</p>
+<p id="warning" style="color:red;"></p>
+</section>
+
+<!-- 8. Поиск -->
+<section>
+<h2>🔎 Поиск по странице</h2>
+<input type="text" id="searchInput">
+<button onclick="searchText()">Найти</button>
+<button onclick="prevResult()">Предыдущее</button>
+<button onclick="nextResult()">Следующее</button>
+
+<div id="textBlock">
+<p>Это пример текста для поиска слов на странице.</p>
+<p>Поиск должен подсвечивать найденные слова.</p>
+<p>Можно переходить к предыдущему и следующему результату.</p>
+</div>
+</section>
+
+<!-- 9. Калькулятор -->
+<section>
+<h2>🧮 Калькулятор</h2>
+<div class="calculator">
+<input type="text" id="display" disabled><br>
+<div id="buttons"></div>
+</div>
+</section>
+
+<!-- 10. Таблица -->
+<section>
+<h2>📊 Таблица оценок</h2>
+<table id="gradeTable">
+<thead>
+<tr><th>Студент</th><th>Оценка 1</th><th>Оценка 2</th><th>Среднее</th><th>Удалить</th></tr>
+</thead>
+<tbody>
+<tr>
+<td contenteditable="true">Иван</td>
+<td contenteditable="true">4</td>
+<td contenteditable="true">5</td>
+<td class="avg"></td>
+<td><button onclick="confirmDelete(this)">❌</button></td>
+</tr>
+</tbody>
+</table>
+</section>
+
+<!-- 11. Drag & Drop -->
+<section>
+<h2>🔀 Drag & Drop список</h2>
+<ul id="taskList">
+<li draggable="true">Задача 1</li>
+<li draggable="true">Задача 2</li>
+<li draggable="true">Задача 3</li>
+</ul>
+</section>
+
+<!-- 12. Модалка -->
+<div class="modal" id="modal">
+<div class="modal-content">
+<p>Точно удалить?</p>
+<button onclick="deleteRow()">Да</button>
+<button onclick="closeModal()">Нет</button>
+</div>
+</div>
+
+<script>
+// ---------------- Таймер ----------------
+let timer, timeLeft=0, paused=false;
+function startTimer(){
+  const mins = +document.getElementById("minutes").value;
+  if(!paused) timeLeft = mins*60;
+  paused=false;
+  timer=setInterval(()=>{
+    if(timeLeft<=0){
+      clearInterval(timer);
+      document.getElementById("warning").innerText="Время вышло!";
+      return;
+    }
+    timeLeft--;
+    if(timeLeft===300) document.getElementById("warning").innerText="Осталось 5 минут!";
+    let m=Math.floor(timeLeft/60).toString().padStart(2,"0");
+    let s=(timeLeft%60).toString().padStart(2,"0");
+    document.getElementById("timerDisplay").innerText=`${m}:${s}`;
+  },1000);
+}
+function pauseTimer(){ clearInterval(timer); paused=true; }
+function resetTimer(){ clearInterval(timer); timeLeft=0; paused=false; document.getElementById("timerDisplay").innerText="00:00"; document.getElementById("warning").innerText=""; }
+
+// ---------------- Поиск ----------------
+let results=[], currentIndex=0;
+function searchText(){
+  clearHighlights();
+  const text=document.getElementById("searchInput").value;
+  if(!text) return;
+  const block=document.getElementById("textBlock");
+  const regex=new RegExp(text,"gi");
+  block.innerHTML=block.innerHTML.replace(regex, match=>`<span class="highlight">${match}</span>`);
+  results=document.querySelectorAll(".highlight");
+  currentIndex=0;
+  highlightCurrent();
+}
+function highlightCurrent(){
+  results.forEach(r=>r.classList.remove("current"));
+  if(results[currentIndex]){
+    results[currentIndex].classList.add("current");
+    results[currentIndex].scrollIntoView({behavior:"smooth"});
+  }
+}
+function nextResult(){ if(results.length){ currentIndex=(currentIndex+1)%results.length; highlightCurrent(); } }
+function prevResult(){ if(results.length){ currentIndex=(currentIndex-1+results.length)%results.length; highlightCurrent(); } }
+function clearHighlights(){
+  const block=document.getElementById("textBlock");
+  block.innerHTML=block.innerHTML.replace(/<span class="highlight current">|<span class="highlight">|<\/span>/g,"");
+}
+
+// ---------------- Калькулятор ----------------
+const buttons=["7","8","9","/","4","5","6","*","1","2","3","-","0",".","+","C","="];
+const btnContainer=document.getElementById("buttons");
+buttons.forEach(b=>{
+  const btn=document.createElement("button");
+  btn.innerText=b;
+  btn.onclick=()=>press(b);
+  btnContainer.appendChild(btn);
+});
+function press(val){
+  const display=document.getElementById("display");
+  if(val==="C") display.value="";
+  else if(val==="="){
+    try{ display.value=eval(display.value); }
+    catch{ display.value="Ошибка"; }
+  } else display.value+=val;
+}
+
+// ---------------- Таблица ----------------
+function updateAverages(){
+  document.querySelectorAll("#gradeTable tbody tr").forEach(row=>{
+    const cells=row.querySelectorAll("td");
+    const n1=parseFloat(cells[1].innerText)||0;
+    const n2=parseFloat(cells[2].innerText)||0;
+    cells[3].innerText=((n1+n2)/2).toFixed(2);
+  });
+}
+document.getElementById("gradeTable").addEventListener("input",updateAverages);
+updateAverages();
+
+let rowToDelete=null;
+function confirmDelete(btn){
+  rowToDelete=btn.closest("tr");
+  document.getElementById("modal").style.display="flex";
+}
+function deleteRow(){ rowToDelete.remove(); closeModal(); }
+function closeModal(){ document.getElementById("modal").style.display="none"; }
+window.onclick=e=>{ if(e.target.id==="modal") closeModal(); }
+window.onkeydown=e=>{ if(e.key==="Escape") closeModal(); }
+
+// ---------------- Drag & Drop ----------------
+const list=document.getElementById("taskList");
+let dragItem=null;
+list.addEventListener("dragstart",e=>{
+  dragItem=e.target;
+  e.target.classList.add("dragging");
+});
+list.addEventListener("dragend",e=>{
+  e.target.classList.remove("dragging");
+  saveOrder();
+});
+list.addEventListener("dragover",e=>{
+  e.preventDefault();
+  const afterElement=getDragAfterElement(list,e.clientY);
+  if(afterElement==null) list.appendChild(dragItem);
+  else list.insertBefore(dragItem,afterElement);
+});
+function getDragAfterElement(container,y){
+  const elements=[...container.querySelectorAll("li:not(.dragging)")];
+  return elements.reduce((closest,child)=>{
+    const box=child.getBoundingClientRect();
+    const offset=y-box.top-box.height/2;
+    if(offset<0 && offset>closest.offset) return {offset,element:child};
+    else return closest;
+  },{offset:Number.NEGATIVE_INFINITY}).element;
+}
+function saveOrder(){
+  const items=[...list.children].map(li=>li.innerText);
+  localStorage.setItem("tasks",JSON.stringify(items));
+}
+function loadOrder(){
+  const items=JSON.parse(localStorage.getItem("tasks"));
+  if(items){
+    list.innerHTML="";
+    items.forEach(text=>{
+      const li=document.createElement("li");
+      li.innerText=text;
+      li.draggable=true;
+      list.appendChild(li);
+    });
+  }
+}
+loadOrder();
+</script>
+
+</body>
+</html>

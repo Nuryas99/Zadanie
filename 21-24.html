@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Задания 21–24</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; padding: 20px; background: #eef2f3; color: #333; }
+        section { background: white; padding: 20px; margin-bottom: 25px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        h3 { margin-top: 0; color: #2c3e50; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        button { padding: 8px 15px; cursor: pointer; border-radius: 5px; border: none; background: #3498db; color: white; transition: 0.3s; }
+        button:hover { background: #2980b9; }
+        input, textarea { padding: 8px; margin: 5px 0; border: 1px solid #ccc; border-radius: 5px; width: 100%; box-sizing: border-box; }
+        
+        /* Стили для Сапера */
+        #minesweeper { display: grid; grid-template-columns: repeat(8, 30px); gap: 2px; margin-top: 10px; }
+        .cell { width: 30px; height: 30px; background: #bbb; display: flex; align-items: center; justify-content: center; font-weight: bold; cursor: pointer; border-radius: 3px; }
+        .cell.open { background: #ddd; cursor: default; }
+        .cell.mine { background: #e74c3c; }
+
+        /* Стили для Редактора */
+        #preview { border: 1px dashed #3498db; padding: 10px; margin-top: 10px; min-height: 50px; background: #f9f9f9; }
+        .md-bold { font-weight: bold; }
+        .md-italic { font-style: italic; }
+    </style>
+</head>
+<body>
+
+<h2>Работу выполнила: Ясмин Бжикина</h2>
+
+<section>
+    <h3>21. Локальный экзаменатор</h3>
+    <div id="quiz-container">
+        <div id="question">Нажмите "Начать тест"</div>
+        <div id="options" style="margin: 10px 0;"></div>
+        <button onclick="startQuiz()">Начать тест</button>
+    </div>
+    <div id="quiz-result" style="margin-top:10px; font-weight:bold;"></div>
+</section>
+
+<section>
+    <h3>22. Шифр (Цезарь)</h3>
+    <input type="text" id="cipherInput" placeholder="Введите текст">
+    <input type="number" id="cipherShift" value="3" style="width: 60px;">
+    <button onclick="processCipher(false)">Зашифровать</button>
+    <button onclick="processCipher(true)">Расшифровать</button>
+    <p>Результат: <strong id="cipherOutput"></strong></p>
+</section>
+
+<section>
+    <h3>23. Мини-редактор (Markdown-lite)</h3>
+    <textarea id="noteInput" rows="3" placeholder="Пишите тут... **жирный**, _курсив_, списки через '- '" oninput="updatePreview()"></textarea>
+    <div id="preview">Превью появится здесь...</div>
+    <button onclick="saveNote()" style="margin-top:10px;">Сохранить заметку</button>
+    <div id="savedNotes"></div>
+</section>
+
+<section>
+    <h3>24. Игра "Сапер" (8x8)</h3>
+    <button onclick="initMinesweeper()">Новая игра</button>
+    <div id="minesweeper"></div>
+    <p id="gameStatus"></p>
+</section>
+
+<script>
+// ===== 21. ЭКЗАМЕНАТОР =====
+const quizData = [
+    { q: "Сколько будет 5 + 5?", a: ["10", "11", "12"], c: 0 },
+    { q: "Какого цвета небо?", a: ["Зеленое", "Синее", "Красное"], c: 1 }
+];
+let quizStart;
+
+function startQuiz() {
+    quizStart = Date.now();
+    showQuestion(0);
+}
+
+function showQuestion(index) {
+    if (index >= quizData.length) {
+        let time = ((Date.now() - quizStart) / 1000).toFixed(1);
+        document.getElementById("quiz-container").innerHTML = `Тест окончен! Время: ${time} сек.`;
+        return;
+    }
+    const q = quizData[index];
+    document.getElementById("question").innerText = q.q;
+    document.getElementById("options").innerHTML = q.a.map((opt, i) => 
+        `<button onclick="checkAnswer(${index}, ${i})" style="margin-right:5px;">${opt}</button>`
+    ).join('');
+}
+
+function checkAnswer(qIdx, aIdx) {
+    if (aIdx === quizData[qIdx].c) alert("Верно!");
+    else alert("Неверно!");
+    showQuestion(qIdx + 1);
+}
+
+// ===== 22. ШИФР =====
+function processCipher(decrypt) {
+    let text = document.getElementById("cipherInput").value;
+    let shift = parseInt(document.getElementById("cipherShift").value);
+    if (decrypt) shift = 26 - (shift % 26);
+    
+    let output = text.replace(/[a-z]/gi, (char) => {
+        const start = char <= 'Z' ? 65 : 97;
+        return String.fromCharCode(((char.charCodeAt(0) - start + shift) % 26) + start);
+    });
+    document.getElementById("cipherOutput").innerText = output;
+}
+
+// ===== 23. РЕДАКТОР =====
+function updatePreview() {
+    let raw = document.getElementById("noteInput").value;
+    let formatted = raw
+        .replace(/\*\*(.*?)\*\*/g, '<span class="md-bold">$1</span>')
+        .replace(/_(.*?)_/g, '<span class="md-italic">$1</span>')
+        .replace(/^- (.*)/gm, '<li>$1</li>');
+    document.getElementById("preview").innerHTML = formatted;
+}
+
+function saveNote() {
+    const note = document.getElementById("preview").innerHTML;
+    document.getElementById("savedNotes").innerHTML += `<div class="card" style="border-bottom:1px solid #ccc; padding:5px;">${note}</div>`;
+}
+
+// ===== 24. САПЕР =====
+let board = [];
+function initMinesweeper() {
+    const container = document.getElementById("minesweeper");
+    container.innerHTML = "";
+    document.getElementById("gameStatus").innerText = "";
+    board = Array(64).fill(0).map((_, i) => ({ isMine: Math.random() < 0.15, open: false }));
+
+    board.forEach((cell, i) => {
+        const div = document.createElement("div");
+        div.className = "cell";
+        div.onclick = () => {
+            if (cell.isMine) {
+                div.className = "cell mine"; div.innerText = "💣";
+                document.getElementById("gameStatus").innerText = "Игра окончена!";
+            } else {
+                div.className = "cell open"; div.innerText = "0"; // Упрощено
+                cell.open = true;
+            }
+        };
+        container.appendChild(div);
+    });
+}
+</script>
+
+</body>
+</html>s

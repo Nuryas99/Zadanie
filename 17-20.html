@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Задания 17–20</title>
+<style>
+body { font-family: Arial; padding: 20px; background: #f4f4f4; }
+section { background: white; padding: 15px; margin-bottom: 20px; border-radius: 10px; }
+button { padding: 5px 10px; margin-top: 5px; cursor: pointer; }
+input { padding: 5px; margin: 5px 0; }
+.card { background:#eee; padding:10px; margin:5px 0; border-radius:5px; }
+img { max-width:100px; display:block; margin-top:5px; }
+</style>
+</head>
+<body>
+
+<h2>Работу выполнила: Ясмин Бжикина</h2>
+
+<!-- 17. Курс валют -->
+<section>
+<h3>17. Курс валют</h3>
+<button onclick="getRates()">Обновить курс</button>
+<div id="rates"></div>
+</section>
+
+<!-- 18. Погода -->
+<section>
+<h3>18. Погода</h3>
+<input type="text" id="city" placeholder="Введите город">
+<button onclick="getWeather()">Показать</button>
+<div id="weather"></div>
+</section>
+
+<!-- 19. Поиск книг -->
+<section>
+<h3>19. Поиск книг</h3>
+<input type="text" id="bookInput" placeholder="Введите название">
+<button onclick="searchBooks()">Найти</button>
+<div id="books"></div>
+</section>
+
+<!-- 20. Загрузка файлов -->
+<section>
+<h3>20. Загрузка файлов</h3>
+<input type="file" id="fileInput">
+<div id="fileInfo"></div>
+</section>
+
+<script>
+
+// ===== 17. КУРС ВАЛЮТ =====
+async function getRates() {
+    const res = await fetch("https://api.exchangerate.host/latest?base=KZT");
+    const data = await res.json();
+    document.getElementById("rates").innerHTML = `
+        USD: ${ (1/data.rates.USD).toFixed(2) } KZT <br>
+        EUR: ${ (1/data.rates.EUR).toFixed(2) } KZT <br>
+        RUB: ${ (1/data.rates.RUB).toFixed(2) } KZT
+    `;
+}
+
+// ===== 18. ПОГОДА =====
+async function getWeather() {
+    const city = document.getElementById("city").value;
+    localStorage.setItem("lastCity", city);
+
+    const res = await fetch(`https://wttr.in/${city}?format=j1`);
+    const data = await res.json();
+    const temp = data.current_condition[0].temp_C;
+    const wind = data.current_condition[0].windspeedKmph;
+    const humidity = data.current_condition[0].humidity;
+
+    document.getElementById("weather").innerHTML = `
+        Температура: ${temp}°C <br>
+        Ветер: ${wind} км/ч <br>
+        Влажность: ${humidity}%
+    `;
+}
+
+window.onload = function() {
+    const savedCity = localStorage.getItem("lastCity");
+    if (savedCity) {
+        document.getElementById("city").value = savedCity;
+    }
+}
+
+// ===== 19. ПОИСК КНИГ =====
+async function searchBooks() {
+    const query = document.getElementById("bookInput").value;
+    const res = await fetch(`https://openlibrary.org/search.json?q=${query}`);
+    const data = await res.json();
+
+    let output = "";
+    data.docs.slice(0,5).forEach(book => {
+        output += `<div class="card">
+            <strong>${book.title}</strong><br>
+            Автор: ${book.author_name ? book.author_name[0] : "Неизвестно"}
+        </div>`;
+    });
+
+    document.getElementById("books").innerHTML = output;
+}
+
+// ===== 20. ЗАГРУЗКА ФАЙЛА =====
+document.getElementById("fileInput").addEventListener("change", function() {
+    const file = this.files[0];
+    const info = document.getElementById("fileInfo");
+
+    if (!file) return;
+
+    info.innerHTML = `
+        Имя: ${file.name}<br>
+        Размер: ${(file.size/1024).toFixed(2)} KB<br>
+        Тип: ${file.type}
+    `;
+
+    if (file.type.startsWith("image/")) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            info.innerHTML += `<img src="${e.target.result}">`;
+        }
+        reader.readAsDataURL(file);
+    }
+});
+
+</script>
+
+</body>
+</html>
